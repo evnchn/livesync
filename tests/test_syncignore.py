@@ -54,6 +54,10 @@ SCENARIOS = [
      ['a/b/drop', 'x/a/b/keep', 'x/a/b/other', 'top']),
     ('a slashless pattern still matches at any depth', ['build/', '!x/build/keep'],
      ['build/drop', 'x/build/keep', 'x/build/other', 'top']),
+    ('a leading double star includes the top level', ['**/.env', '**/node_modules/', '**/a/b', '**/c/**', '**/**/d'],
+     ['c/1', 'x/c/1', 'd', 'x/d', 'x/y/d', '.env', 'x/.env', 'node_modules/m', 'x/node_modules/m', 'a/b', 'x/a/b', 'b', 'top']),
+    ('a negated leading double star includes the top level', ['*.env', '!**/keep.env'],
+     ['keep.env', 'x/keep.env', 'other.env', 'x/other.env']),
 ]
 
 
