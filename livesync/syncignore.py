@@ -7,6 +7,7 @@ def get_rsync_filter_rules(patterns: list[str]) -> list[str]:
     Rules are emitted in reverse .syncignore order so rsync's first-match-wins behavior
     matches pathspec's last-match-wins behavior.
     """
+    patterns = [variant for pattern in patterns for variant in _with_top_level(pattern)]
     negations = [pattern for pattern in patterns if pattern.startswith('!')]
     rules: list[str] = []
     for pattern in reversed(patterns):
@@ -27,6 +28,17 @@ def get_rsync_filter_rules(patterns: list[str]) -> list[str]:
         if rule not in deduplicated:
             deduplicated.append(rule)
     return deduplicated
+
+
+def _with_top_level(pattern: str) -> list[str]:
+    """Spell out the top level for a leading ``**/``, which gitignore includes but rsync's ``/**/`` does not."""
+    sign = '!' if pattern.startswith('!') else ''
+    rest = pattern.removeprefix(sign).removeprefix('**/')
+    if f'{sign}{rest}' == pattern or not rest.strip('/'):
+        return [pattern]
+    if rest.startswith('**/'):
+        return [*_with_top_level(f'{sign}{rest}'), pattern]
+    return [f'{sign}/{rest}', pattern]
 
 
 def _rsync_rules_for_negation(pattern: str) -> list[str]:
