@@ -148,6 +148,11 @@ def test_directories_without_negations_are_pruned() -> None:
     assert get_rsync_filter_rules(['node_modules/']) == ['- node_modules/']
 
 
+def test_a_negation_does_not_reopen_a_directory_excluded_after_it() -> None:
+    """The last match wins, so a later exclusion prunes the directory again."""
+    assert get_rsync_filter_rules(['!**/build/', 'build/'])[0] == '- build/'
+
+
 def test_negations_are_emitted_with_ancestor_includes_in_reverse_order() -> None:
     """A deep negation needs ancestor includes, and rules follow reversed file order for first-match-wins."""
     assert get_rsync_filter_rules(['build/', '!build/sub/deep.bin']) == [

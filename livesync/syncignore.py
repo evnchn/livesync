@@ -8,10 +8,11 @@ def get_rsync_filter_rules(patterns: list[str]) -> list[str]:
     matches pathspec's last-match-wins behavior.
     """
     patterns = [variant for pattern in patterns for variant in _with_top_level(pattern)]
-    negations = [pattern for pattern in patterns if pattern.startswith('!')]
+    negations: list[str] = []  # only those after the current pattern can reopen it
     rules: list[str] = []
     for pattern in reversed(patterns):
         if pattern.startswith('!'):
+            negations.append(pattern)
             rules.extend(_rsync_rules_for_negation(pattern))
         elif _directory_pattern_has_negation(pattern, negations):
             # Ancestor '+' rules reopen this directory for traversal, so pruning it is not
@@ -31,10 +32,13 @@ def get_rsync_filter_rules(patterns: list[str]) -> list[str]:
 
 
 def _with_top_level(pattern: str) -> list[str]:
-    """Spell out the top level for a leading ``**/``, which gitignore includes but rsync's ``/**/`` does not."""
+    """Spell out the top level for a leading ``**/``, which gitignore includes but rsync's ``/**/`` does not.
+
+    Patterns with a backslash stay as they are, because rsync reads it as an escape only next to a wildcard.
+    """
     sign = '!' if pattern.startswith('!') else ''
     rest = pattern.removeprefix(sign).removeprefix('**/')
-    if f'{sign}{rest}' == pattern or not rest.strip('/'):
+    if f'{sign}{rest}' == pattern or not rest.strip('/') or '\\' in rest:
         return [pattern]
     if rest.startswith('**/'):
         return [*_with_top_level(f'{sign}{rest}'), pattern]
