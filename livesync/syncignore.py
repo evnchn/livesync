@@ -34,7 +34,7 @@ def get_rsync_filter_rules(patterns: list[str]) -> list[str]:
 def _with_top_level(pattern: str) -> list[str]:
     """Spell out the top level for a leading ``**/``, which gitignore includes but rsync's ``/**/`` does not.
 
-    Patterns with a backslash stay as they are, because rsync reads it as an escape only next to a wildcard.
+    Patterns with a backslash stay as they are, because rsync reads it as an escape only if there is a wildcard.
     """
     sign = '!' if pattern.startswith('!') else ''
     rest = pattern.removeprefix(sign).removeprefix('**/')
